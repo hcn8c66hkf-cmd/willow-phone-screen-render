@@ -6,10 +6,11 @@ A private, consent-gated iPhone screenshot bridge for ChatGPT, designed for the 
 
 1. ChatGPT calls `request_screenshot`.
 2. Render sends a Bark consent notification.
-3. Willow explicitly confirms on iPhone.
-4. The iPhone Shortcut captures the current screen and uploads it to `POST /upload`.
-5. ChatGPT first checks metadata, then reads one compact preview.
-6. If needed, ChatGPT reads only one bounded crop: `top`, `middle`, or `bottom`.
+3. Willow explicitly confirms by tapping the Bark notification.
+4. Bark opens the iOS Shortcut named `给哥哥看一眼`.
+5. The Shortcut captures the current screen and uploads it to `POST /upload`.
+6. ChatGPT first checks metadata, then reads one compact preview.
+7. If needed, ChatGPT reads only one bounded crop: `top`, `middle`, or `bottom`.
 
 The server never captures an iPhone screen by itself and never bypasses iOS permissions.
 
@@ -40,12 +41,15 @@ Optional configuration:
 
 - `PHONE_SCREEN_TIMEZONE=Asia/Shanghai`
 - `PHONE_SCREEN_DATA_DIR=/tmp/willow-phone-screen`
+- `PHONE_SCREEN_SHORTCUT_NAME=给哥哥看一眼`
 
 Never commit real tokens, Bark keys, screenshots, or `.env` files.
 
 ## iPhone Shortcut
 
-After deployment, configure the consent-approved screenshot Shortcut:
+Create a Shortcut named exactly **给哥哥看一眼**. Tapping the Bark consent
+notification opens this Shortcut through Apple's documented Shortcuts URL scheme.
+Configure it as follows:
 
 1. Run the iOS **Take Screenshot** action.
 2. Use **Get Contents of URL**.
@@ -55,7 +59,8 @@ After deployment, configure the consent-approved screenshot Shortcut:
 6. Header: `Authorization` = `Bearer YOUR_PHONE_UPLOAD_TOKEN`
 7. Read the response field `ok`; show a short success message only when it is true.
 
-The Bark notification automation must retain an explicit confirmation step before it runs this Shortcut.
+The Bark notification tap is the explicit confirmation step. The server never runs
+the Shortcut without that tap.
 
 ## Local checks
 
