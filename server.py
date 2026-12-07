@@ -4,6 +4,7 @@ import hmac
 import json
 import os
 import urllib.error
+import urllib.parse
 import urllib.request
 from pathlib import Path
 
@@ -15,15 +16,18 @@ from starlette.types import ASGIApp, Receive, Scope, Send
 from image_store import ScreenStore
 
 
-VERSION = "0.1.0"
+VERSION = "0.2.0"
 UPLOAD_TOKEN = os.environ["PHONE_UPLOAD_TOKEN"].strip()
 MCP_TOKEN = os.environ["PHONE_MCP_TOKEN"].strip()
 BARK_PUSH_URL = os.getenv("BARK_PUSH_URL", "").strip()
 DATA_DIR = Path(os.getenv("PHONE_SCREEN_DATA_DIR", "/tmp/willow-phone-screen"))
 TIMEZONE = os.getenv("PHONE_SCREEN_TIMEZONE", "Asia/Shanghai")
+SHORTCUT_NAME = os.getenv("PHONE_SCREEN_SHORTCUT_NAME", "给哥哥看一眼").strip()
 
 if not UPLOAD_TOKEN or not MCP_TOKEN:
     raise RuntimeError("PHONE_UPLOAD_TOKEN and PHONE_MCP_TOKEN must not be empty")
+if not SHORTCUT_NAME:
+    raise RuntimeError("PHONE_SCREEN_SHORTCUT_NAME must not be empty")
 
 store = ScreenStore(DATA_DIR, TIMEZONE)
 mcp = FastMCP(
@@ -98,7 +102,10 @@ def send_bark_notification() -> dict:
         "body": "允许获取一次当前屏幕截图吗？只有你确认后才会截图并上传。",
         "group": "willow-phone-screen",
         "level": "active",
-        "action": "none",
+        "url": (
+            "shortcuts://run-shortcut?name="
+            + urllib.parse.quote(SHORTCUT_NAME, safe="")
+        ),
     }, ensure_ascii=False).encode("utf-8")
     request = urllib.request.Request(
         BARK_PUSH_URL,
@@ -114,7 +121,12 @@ def send_bark_notification() -> dict:
         raise RuntimeError("Bark push failed") from exc
     if not 200 <= status < 300:
         raise RuntimeError(f"Bark push failed with HTTP {status}")
-    return {"ok": True, "consent_required": True, "provider": "bark"}
+    return {
+        "ok": True,
+        "consent_required": True,
+        "provider": "bark",
+        "shortcut_name": SHORTCUT_NAME,
+    }
 
 
 @mcp.tool()
