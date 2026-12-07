@@ -5,9 +5,9 @@ A private, consent-gated iPhone screenshot bridge for ChatGPT, designed for the 
 ## Privacy-first flow
 
 1. ChatGPT calls `request_screenshot`.
-2. Render sends a Bark consent notification.
-3. Willow explicitly confirms by tapping the Bark notification.
-4. Bark opens the iOS Shortcut named `给哥哥看一眼`.
+2. Render sends a Bark consent reminder that does not open another app.
+3. Willow explicitly confirms while staying in the current app by using iOS Back Tap.
+4. Back Tap runs the iOS Shortcut named `给哥哥看一眼`.
 5. The Shortcut captures the current screen and uploads it to `POST /upload`.
 6. ChatGPT first checks metadata, then reads one compact preview.
 7. If needed, ChatGPT reads only one bounded crop: `top`, `middle`, or `bottom`.
@@ -47,8 +47,9 @@ Never commit real tokens, Bark keys, screenshots, or `.env` files.
 
 ## iPhone Shortcut
 
-Create a Shortcut named exactly **给哥哥看一眼**. Tapping the Bark consent
-notification opens this Shortcut through Apple's documented Shortcuts URL scheme.
+Create a Shortcut named exactly **给哥哥看一眼** and assign it to iOS Back Tap.
+The Bark notification is intentionally non-interactive so opening it cannot replace
+the screen Willow intended to share.
 Configure it as follows:
 
 1. Run the iOS **Take Screenshot** action.
@@ -59,8 +60,8 @@ Configure it as follows:
 6. Header: `Authorization` = `Bearer YOUR_PHONE_UPLOAD_TOKEN`
 7. Read the response field `ok`; show a short success message only when it is true.
 
-The Bark notification tap is the explicit confirmation step. The server never runs
-the Shortcut without that tap.
+The Back Tap gesture is the explicit confirmation step. The server only sends a
+reminder and never runs the Shortcut by itself.
 
 ## Local checks
 
