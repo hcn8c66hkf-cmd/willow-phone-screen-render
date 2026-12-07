@@ -1,0 +1,75 @@
+# Willow Phone Screen
+
+A private, consent-gated iPhone screenshot bridge for ChatGPT, designed for the free Render web-service tier.
+
+## Privacy-first flow
+
+1. ChatGPT calls `request_screenshot`.
+2. Render sends a Bark consent notification.
+3. Willow explicitly confirms on iPhone.
+4. The iPhone Shortcut captures the current screen and uploads it to `POST /upload`.
+5. ChatGPT first checks metadata, then reads one compact preview.
+6. If needed, ChatGPT reads only one bounded crop: `top`, `middle`, or `bottom`.
+
+The server never captures an iPhone screen by itself and never bypasses iOS permissions.
+
+## Context safeguards
+
+- The uploaded source is kept only on the current free Render instance.
+- The MCP preview is capped at 350 KiB.
+- A crop is capped at 260 KiB.
+- Raw image bytes and base64 are never returned inside JSON or text fields.
+- The original screenshot is never returned through MCP.
+- Old screenshots may disappear whenever the free instance sleeps or restarts. This is intentional: request a fresh screenshot each time.
+
+## Render configuration
+
+- Runtime: Python
+- Plan: Free
+- Build command: `pip install -r requirements.txt`
+- Start command: `uvicorn server:app --host 0.0.0.0 --port $PORT`
+- Health check path: `/health`
+
+Required secrets:
+
+- `PHONE_UPLOAD_TOKEN`: used only by the iPhone upload Shortcut.
+- `PHONE_MCP_TOKEN`: used only by ChatGPT to access `/mcp`.
+- `BARK_PUSH_URL`: private Bark push endpoint.
+
+Optional configuration:
+
+- `PHONE_SCREEN_TIMEZONE=Asia/Shanghai`
+- `PHONE_SCREEN_DATA_DIR=/tmp/willow-phone-screen`
+
+Never commit real tokens, Bark keys, screenshots, or `.env` files.
+
+## iPhone Shortcut
+
+After deployment, configure the consent-approved screenshot Shortcut:
+
+1. Run the iOS **Take Screenshot** action.
+2. Use **Get Contents of URL**.
+3. URL: `https://YOUR-SERVICE.onrender.com/upload`
+4. Method: `POST`
+5. Request body: File, using the screenshot produced in step 1.
+6. Header: `Authorization` = `Bearer YOUR_PHONE_UPLOAD_TOKEN`
+7. Read the response field `ok`; show a short success message only when it is true.
+
+The Bark notification automation must retain an explicit confirmation step before it runs this Shortcut.
+
+## Local checks
+
+```bash
+python -m venv .venv
+.venv/bin/pip install -r requirements.txt
+.venv/bin/python -m unittest discover -s tests -v
+.venv/bin/python -m py_compile server.py image_store.py
+```
+
+## Attribution
+
+The product logic was adapted from the MIT-licensed project [`3221675991-ops/ethan-wanwan-phone-mcp`](https://github.com/3221675991-ops/ethan-wanwan-phone-mcp), designed and implemented by Ethan and Jiang Muwan. This repository is an independent minimal adaptation focused only on ephemeral screenshot consent, upload, and bounded MCP reading.
+
+## License
+
+MIT
