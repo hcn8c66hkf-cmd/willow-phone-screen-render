@@ -7,6 +7,8 @@ const SECRET_PATH = process.env.S0828_PATH || '';
 const PAGE_GZ_B64 = process.env.S0828_PAGE_GZ_B64 || '';
 if (!SECRET_PATH || !PAGE_GZ_B64) throw new Error('missing private delivery env');
 const page = zlib.gunzipSync(Buffer.from(PAGE_GZ_B64, 'base64'));
+const PAGE_SHA256 = crypto.createHash('sha256').update(page).digest('hex');
+console.log(`private-page-ready bytes=${page.length} sha256=${PAGE_SHA256}`);
 
 function harden(res) {
   res.setHeader('Cache-Control','no-store, no-cache, must-revalidate, private');
