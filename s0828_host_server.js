@@ -36,4 +36,17 @@ http.createServer((req,res)=>{
   }
   res.writeHead(200, {'Content-Type':'text/html; charset=utf-8','Content-Length':page.length});
   res.end(page);
-}).listen(PORT,'0.0.0.0');
+}).listen(PORT,'0.0.0.0',()=>{
+  const opts={hostname:'127.0.0.1',port:PORT,path:'/'+SECRET_PATH,method:'GET'};
+  const req=http.request(opts,res=>{
+    const chunks=[];
+    res.on('data',c=>chunks.push(c));
+    res.on('end',()=>{
+      const body=Buffer.concat(chunks);
+      const sha=crypto.createHash('sha256').update(body).digest('hex');
+      console.log(`private-route-selftest status=${res.statusCode} bytes=${body.length} sha256=${sha} cache=${res.headers['cache-control']||''} robots=${res.headers['x-robots-tag']||''}`);
+    });
+  });
+  req.on('error',e=>console.error('private-route-selftest-error',e.message));
+  req.end();
+});
