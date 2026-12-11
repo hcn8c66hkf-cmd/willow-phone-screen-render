@@ -34,7 +34,7 @@ The server never captures an iPhone screen by itself and never bypasses iOS perm
 Required secrets:
 
 - `PHONE_UPLOAD_TOKEN`: used only by the iPhone upload Shortcut.
-- `PHONE_MCP_TOKEN`: used only by ChatGPT to access `/mcp`.
+- `PHONE_MCP_PATH_SECRET`: a long random, URL-safe path segment used only for the private ChatGPT MCP address.
 - `BARK_PUSH_URL`: private Bark push endpoint.
 
 Optional configuration:
@@ -44,6 +44,16 @@ Optional configuration:
 - `PHONE_SCREEN_SHORTCUT_NAME=给哥哥看一眼`
 
 Never commit real tokens, Bark keys, screenshots, or `.env` files.
+
+## ChatGPT custom MCP
+
+Add the server with this private URL:
+
+```text
+https://YOUR-RENDER-SERVICE.onrender.com/mcp/YOUR_PRIVATE_PATH_SECRET
+```
+
+Choose **No authentication** in ChatGPT. The full URL is the credential: keep it private and do not put it in source code or screenshots. `/mcp` and incorrect secret paths return 404.
 
 ## iPhone Shortcut
 
@@ -79,3 +89,4 @@ The product logic was adapted from the MIT-licensed project [`3221675991-ops/eth
 ## License
 
 MIT
+
